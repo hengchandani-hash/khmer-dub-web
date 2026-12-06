@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="km">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Khmer Dub AI - បកប្រែ និងបញ្ចូលសំឡេងខ្មែរ</title>
+  <style>
+    :root {
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Kantumruy Pro", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .container {
+      max-width: 560px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+    h1 {
+      font-size: 1.35rem;
+      margin: 0 0 6px;
+      text-align: center;
+    }
+    .subtitle {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-bottom: 20px;
+    }
+    label {
+      display: block;
+      font-weight: 600;
+      font-size: 0.9rem;
+      margin-bottom: 6px;
+    }
+    input[type="text"],
+    input[type="file"],
+    select {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 0.95rem;
+      margin-bottom: 14px;
+      background: #fff;
+    }
+    button {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--primary-hover); }
+    button:disabled {
+      background: #94a3b8;
+      cursor: not-allowed;
+    }
+    .status {
+      margin-top: 12px;
+      font-size: 0.9rem;
+      text-align: center;
+      color: var(--muted);
+    }
+    .error { color: #dc2626; font-weight: 500; }
+    .result {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: none;
+    }
+    .box {
+      background: #f1f5f9;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      margin-bottom: 12px;
+      white-space: pre-wrap;
+    }
+    audio {
+      width: 100%;
+      margin-top: 6px;
+    }
+    .download-btn {
+      display: inline-block;
+      margin-top: 10px;
+      text-align: center;
+      width: 100%;
+      padding: 10px;
+      background: #10b981;
+      color: #fff;
+      text-decoration: none;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Khmer Dub AI</h1>
+    <p class="subtitle">បម្លែងសំឡេង បកប្រែ និងអានជាភាសាខ្មែរ</p>
+
+    <label for="apiUrl">Backend API URL</label>
+    <input
+      type="text"
+      id="apiUrl"
+      value="https://channaai-khmer-dub-ai.hf.space"
+      placeholder="https://your-backend-url.com"
+    />
+
+    <label for="audioFile">ជ្រើសរើស File សំឡេង (MP3, WAV, M4A...)</label>
+    <input type="file" id="audioFile" accept="audio/*" />
+
+    <label for="voiceSelect">ជ្រើសរើសសំឡេងនិយាយភាសាខ្មែរ</label>
+    <select id="voiceSelect">
+      <option value="km-KH-PisethNeural">ពិសិដ្ឋ (សំឡេងបុរស - km-KH-PisethNeural)</option>
+      <option value="km-KH-SreymomNeural">ស្រីមុំ (សំឡេងនារី - km-KH-SreymomNeural)</option>
+    </select>
+
+    <button id="submitBtn" onclick="processAudio()">ចាប់ផ្តើមបកប្រែ និងបញ្ចូលសំឡេង</button>
+    <div id="status" class="status"></div>
+
+    <div id="resultBox" class="result">
+      <label>អត្ថបទដើម (Source Text):</label>
+      <div id="sourceText" class="box">-</div>
+
+      <label>អត្ថបទបកប្រែខ្មែរ (Translated Text):</label>
+      <div id="translatedText" class="box">-</div>
+
+      <label>សំឡេងភាសាខ្មែរ:</label>
+      <audio id="audioPlayer" controls></audio>
+      <a id="downloadLink" class="download-btn" href="#" download="khmer_dubbed.mp3">ទាញយកសំឡេង MP3</a>
+    </div>
+  </div>
+
+  <script>
+    async function processAudio() {
+      const apiUrl = document.getElementById("apiUrl").value.trim().replace(/\/$/, "");
+      const fileInput = document.getElementById("audioFile");
+      const voice = document.getElementById("voiceSelect").value;
+      const statusEl = document.getElementById("status");
+      const submitBtn = document.getElementById("submitBtn");
+      const resultBox = document.getElementById("resultBox");
+
+      if (!apiUrl) {
+        statusEl.innerHTML = '<span class="error">សូមបញ្ចូល Backend API URL ជាមុនសិន!</span>';
+        return;
+      }
+      if (!fileInput.files || fileInput.files.length === 0) {
+        statusEl.innerHTML = '<span class="error">សូមជ្រើសរើស file សំឡេងជាមុនសិន!</span>';
+        return;
+      }
+
+      const formData = new FormData();
+      formData.append("file", fileInput.files[0]);
+      formData.append("voice", voice);
+
+      submitBtn.disabled = true;
+      resultBox.style.display = "none";
+      statusEl.textContent = "កំពុងដំណើរការ... សូមរង់ចាំបន្តិច (អាចប្រើពេល ១០–៣០ វិនាទី)...";
+
+      try {
+        const response = await fetch(`${apiUrl}/dub`, {
+          method: "POST",
+          body: formData
+        });
+
+        if (!response.ok) {
+          let errMsg = `Server error (${response.status})`;
+          try {
+            const errData = await response.json();
+            if (errData.detail) errMsg = errData.detail;
+          } catch (_) {}
+          throw new Error(errMsg);
+        }
+
+        const sourceText = response.headers.get("X-Source-Text") || "(មិនអាចអាន header អត្ថបទដើម)";
+        const translatedText = response.headers.get("X-Translated-Text") || "(មិនអាចអាន header អត្ថបទបកប្រែ)";
+        const audioBlob = await response.blob();
+        const audioUrl = URL.createObjectURL(audioBlob);
+
+        document.getElementById("sourceText").textContent = sourceText;
+        document.getElementById("translatedText").textContent = translatedText;
+
+        const player = document.getElementById("audioPlayer");
+        player.src = audioUrl;
+
+        const downloadLink = document.getElementById("downloadLink");
+        downloadLink.href = audioUrl;
+
+        resultBox.style.display = "block";
+        statusEl.textContent = "រួចរាល់ ១០០%!";
+      } catch (err) {
+        statusEl.innerHTML = `<span class="error">បរាជ័យ៖ ${err.message} (សូមពិនិត្យថា Backend Server កំពុង Running)</span>`;
+      } finally {
+        submitBtn.disabled = false;
+      }
+    }
+  </script>
+</body>
+</html>
